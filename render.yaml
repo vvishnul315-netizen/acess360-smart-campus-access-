@@ -1,0 +1,16 @@
+# Render blueprint for the Access360 backend (Express + SQLite).
+# Use: Render dashboard -> New -> Blueprint -> select this repo -> Apply.
+# Note: on Render's free plan there is no persistent disk, so the SQLite
+# database resets when the service restarts or redeploys. For a permanent
+# database, attach a persistent disk mounted at /opt/render/project/src/server
+# (paid plan) — the app needs no code changes.
+services:
+  - type: web
+    name: access360-server
+    env: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production

@@ -19,7 +19,7 @@ export function ToastProvider({ children }) {
           <div key={t.id} className="toast-in glass px-4 py-3 flex items-start gap-2 text-sm"
             style={{ borderColor: t.type === 'error' ? 'rgba(248,113,113,.5)' : 'rgba(52,211,153,.4)' }}>
             {t.type === 'error' ? <XCircle className="text-red-400 shrink-0" size={18} />
-              : t.type === 'info' ? <Info className="text-sky-400 shrink-0" size={18} />
+              : t.type === 'info' ? <Info className="text-pink-400 shrink-0" size={18} />
               : <CheckCircle2 className="text-emerald-400 shrink-0" size={18} />}
             <span>{t.message}</span>
           </div>
@@ -30,20 +30,20 @@ export function ToastProvider({ children }) {
 }
 
 export function Spinner({ label = 'Loading…' }) {
-  return <div className="flex items-center gap-3 text-sky-300 py-8 justify-center"><span className="spinner" /> {label}</div>;
+  return <div className="flex items-center gap-3 text-pink-300 py-8 justify-center"><span className="spinner" /> {label}</div>;
 }
 
 export function EmptyState({ icon: Icon, title, text }) {
   return (
     <div className="text-center py-10 text-slate-400">
-      {Icon && <Icon className="mx-auto mb-3 text-sky-500/60" size={40} />}
+      {Icon && <Icon className="mx-auto mb-3 text-fuchsia-500/60" size={40} />}
       <p className="font-semibold text-slate-300">{title}</p>
       {text && <p className="text-sm mt-1">{text}</p>}
     </div>
   );
 }
 
-export function StatCard({ icon: Icon, label, value, accent = '#22d3ee' }) {
+export function StatCard({ icon: Icon, label, value, accent = '#e879f9' }) {
   return (
     <div className="glass glass-hover p-5 flex items-center gap-4">
       <div className="p-3 rounded-xl" style={{ background: `${accent}22`, color: accent }}>
@@ -65,7 +65,7 @@ export function StatusPill({ status }) {
     pending: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
     expired: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
     open: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-    'in-progress': 'bg-sky-500/15 text-sky-300 border-sky-500/40',
+    'in-progress': 'bg-fuchsia-500/15 text-pink-300 border-fuchsia-500/40',
     rejected: 'bg-red-500/15 text-red-300 border-red-500/40',
     denied: 'bg-red-500/15 text-red-300 border-red-500/40',
     revoked: 'bg-red-500/15 text-red-300 border-red-500/40',

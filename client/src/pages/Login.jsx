@@ -21,11 +21,11 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10" style={{ background: 'radial-gradient(900px 480px at 80% -10%, rgba(37,99,235,.3), transparent 60%), #050b1a' }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-10" style={{ background: 'radial-gradient(900px 480px at 80% -10%, rgba(217, 70, 239,.3), transparent 60%), #0d0616' }}>
       <div className="w-full max-w-md">
         <Link to="/" className="flex items-center justify-center gap-2 mb-6">
-          <span className="p-2 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><ShieldCheck size={22} /></span>
-          <span className="font-extrabold text-white text-xl">Access<span className="text-cyan-400">360</span></span>
+          <span className="p-2 rounded-xl bg-gradient-to-br from-violet-600 to-pink-500 text-white"><ShieldCheck size={22} /></span>
+          <span className="font-extrabold text-white text-xl">Access<span className="text-fuchsia-400">360</span></span>
         </Link>
         <form onSubmit={submit} className="glass p-7 anim-fade-up">
           <h1 className="text-2xl font-bold text-white">Welcome back</h1>
@@ -46,7 +46,7 @@ export default function Login() {
             {busy ? <span className="spinner" /> : <LogIn size={17} />} Login
           </button>
           <p className="text-sm text-slate-400 text-center mt-5">
-            New to Access360? <Link to="/register" className="text-cyan-300 font-semibold hover:underline">Create an account</Link>
+            New to Access360? <Link to="/register" className="text-fuchsia-300 font-semibold hover:underline">Create an account</Link>
           </p>
           <p className="text-xs text-slate-500 text-center mt-3">Demo accounts: see <span className="text-slate-300">server/.demo-credentials.txt</span> on the machine running the server.</p>
         </form>

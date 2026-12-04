@@ -84,15 +84,15 @@ export default function SecurityPanel() {
       {!stats ? <Spinner label="Loading security console…" /> : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard icon={LogIn} label="Entries today" value={stats.entries} accent="#34d399" />
-          <StatCard icon={LogOut} label="Exits today" value={stats.exits} accent="#38bdf8" />
-          <StatCard icon={Users} label="Current occupancy" value={stats.occupancy} accent="#22d3ee" />
+          <StatCard icon={LogOut} label="Exits today" value={stats.exits} accent="#f0abfc" />
+          <StatCard icon={Users} label="Current occupancy" value={stats.occupancy} accent="#e879f9" />
           <StatCard icon={Siren} label="Open emergencies" value={stats.openEmergencies} accent="#fbbf24" />
         </div>
       )}
 
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="glass p-5">
-          <h3 className="font-bold text-white flex items-center gap-2 mb-3"><ScanLine className="text-cyan-400" size={19} /> QR Pass Scanner</h3>
+          <h3 className="font-bold text-white flex items-center gap-2 mb-3"><ScanLine className="text-fuchsia-400" size={19} /> QR Pass Scanner</h3>
           <div id="qr-reader" className="rounded-xl overflow-hidden bg-black/30 min-h-[120px] flex items-center justify-center text-slate-500 text-sm">
             {!scanning && <span className="py-8">Camera preview will appear here</span>}
           </div>
@@ -101,7 +101,7 @@ export default function SecurityPanel() {
               ? <button className="btn-primary flex-1" onClick={startScanner}><Camera size={17} /> Start Camera Scanner</button>
               : <button className="btn-ghost flex-1" onClick={stopScanner}><CameraOff size={17} /> Stop Scanner</button>}
           </div>
-          <div className="border-t border-sky-500/10 mt-5 pt-4">
+          <div className="border-t border-fuchsia-500/10 mt-5 pt-4">
             <label className="lbl" htmlFor="manual-token"><span className="flex items-center gap-1.5"><Keyboard size={14} /> Manual verification (if camera is unavailable)</span></label>
             <div className="flex gap-2">
               <input id="manual-token" className="input" placeholder="Paste or type the pass token" value={manual} onChange={(e) => setManual(e.target.value)} />
@@ -128,7 +128,7 @@ export default function SecurityPanel() {
           {visitors.length === 0 ? <EmptyState title="No visitor requests" text="Visitor applications and invitations will appear here." /> : (
             <ul className="space-y-2.5 max-h-[430px] overflow-auto pr-1">
               {visitors.map((v) => (
-                <li key={v.id} className="bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2.5 text-sm">
+                <li key={v.id} className="bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2.5 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-slate-100">{v.visitor_name}</span>
                     <StatusPill status={v.status} />
@@ -153,12 +153,12 @@ export default function SecurityPanel() {
         {activity.length === 0 ? <EmptyState title="No activity found" text="Gate scans will appear here." /> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[640px]">
-              <thead><tr className="text-left text-slate-400 border-b border-sky-500/10">
+              <thead><tr className="text-left text-slate-400 border-b border-fuchsia-500/10">
                 <th className="py-2 pr-3">Holder</th><th className="py-2 pr-3">Event</th><th className="py-2 pr-3">Result</th><th className="py-2 pr-3">Gate</th><th className="py-2 pr-3">Reason</th><th className="py-2">Time</th>
               </tr></thead>
               <tbody>
                 {activity.map((a) => (
-                  <tr key={a.id} className="border-b border-sky-500/5">
+                  <tr key={a.id} className="border-b border-fuchsia-500/5">
                     <td className="py-2 pr-3 text-slate-200">{a.holder_name || 'Unknown'}</td>
                     <td className="py-2 pr-3 capitalize">{a.event}</td>
                     <td className="py-2 pr-3"><StatusPill status={a.result} /></td>
@@ -178,7 +178,7 @@ export default function SecurityPanel() {
         {emergencies.length === 0 ? <EmptyState title="No emergency reports" text="Reported incidents will appear here." /> : (
           <ul className="space-y-2.5">
             {emergencies.map((r) => (
-              <li key={r.id} className="bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2.5 text-sm flex flex-wrap items-center gap-3 justify-between">
+              <li key={r.id} className="bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2.5 text-sm flex flex-wrap items-center gap-3 justify-between">
                 <div>
                   <span className="font-semibold text-slate-100">{r.category}</span>
                   <span className="text-slate-400"> — {r.description}</span>

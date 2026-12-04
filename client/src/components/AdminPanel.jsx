@@ -8,7 +8,7 @@ import {
 import { api, downloadCsv } from '../api';
 import { useToast, StatCard, StatusPill, Spinner, EmptyState } from './ui';
 
-const COLORS = ['#22d3ee', '#2563eb', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
+const COLORS = ['#e879f9', '#d946ef', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
 const TABS = ['Overview', 'Users', 'Visitor Approvals', 'Passes & Permissions', 'Announcements', 'Emergencies', 'Locations', 'Audit Logs'];
 
 export default function AdminPanel() {
@@ -56,20 +56,20 @@ export default function AdminPanel() {
       {!stats ? <Spinner label="Loading admin console…" /> : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard icon={Users} label="Total users" value={stats.totalUsers} />
-          <StatCard icon={GraduationCap} label="Students" value={stats.students} accent="#38bdf8" />
+          <StatCard icon={GraduationCap} label="Students" value={stats.students} accent="#f0abfc" />
           <StatCard icon={Briefcase} label="Employees" value={stats.employees} accent="#a78bfa" />
           <StatCard icon={UserCheck} label="Active visitors" value={stats.activeVisitors} accent="#34d399" />
-          <StatCard icon={Building} label="Campus occupancy" value={stats.occupancy} accent="#22d3ee" />
+          <StatCard icon={Building} label="Campus occupancy" value={stats.occupancy} accent="#e879f9" />
           <StatCard icon={Clock3} label="Pending approvals" value={stats.pendingApprovals} accent="#fbbf24" />
           <StatCard icon={Siren} label="Open incidents" value={stats.openIncidents} accent="#f87171" />
-          <StatCard icon={Users} label="Security officers" value={stats.securityOfficers} accent="#60a5fa" />
+          <StatCard icon={Users} label="Security officers" value={stats.securityOfficers} accent="#c084fc" />
         </div>
       )}
 
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-3.5 py-2 rounded-lg text-sm font-semibold border transition ${tab === t ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-transparent' : 'text-slate-300 border-sky-500/20 hover:border-cyan-400/50'}`}>{t}</button>
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold border transition ${tab === t ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-transparent' : 'text-slate-300 border-fuchsia-500/20 hover:border-fuchsia-400/50'}`}>{t}</button>
         ))}
       </div>
 
@@ -90,13 +90,13 @@ export default function AdminPanel() {
                 {analytics.daily.length === 0 ? <EmptyState title="No access data yet" /> : (
                   <ResponsiveContainer width="100%" height={250}>
                     <LineChart data={analytics.daily}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e3a5f" />
-                      <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} />
-                      <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
-                      <Tooltip contentStyle={{ background: '#0b1a36', border: '1px solid #155e75', color: '#e2e8f0' }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#4c1d95" />
+                      <XAxis dataKey="day" stroke="#a78bfa" fontSize={11} />
+                      <YAxis stroke="#a78bfa" fontSize={11} allowDecimals={false} />
+                      <Tooltip contentStyle={{ background: '#2a0a45', border: '1px solid #701a75', color: '#ede9fe' }} />
                       <Legend />
                       <Line type="monotone" dataKey="entries" stroke="#34d399" strokeWidth={2} />
-                      <Line type="monotone" dataKey="exits" stroke="#38bdf8" strokeWidth={2} />
+                      <Line type="monotone" dataKey="exits" stroke="#f0abfc" strokeWidth={2} />
                     </LineChart>
                   </ResponsiveContainer>
                 )}
@@ -106,12 +106,12 @@ export default function AdminPanel() {
                 {analytics.weeklyVisitors.length === 0 ? <EmptyState title="No visitor data yet" /> : (
                   <ResponsiveContainer width="100%" height={250}>
                     <BarChart data={analytics.weeklyVisitors}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e3a5f" />
-                      <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} />
-                      <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
-                      <Tooltip contentStyle={{ background: '#0b1a36', border: '1px solid #155e75', color: '#e2e8f0' }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#4c1d95" />
+                      <XAxis dataKey="day" stroke="#a78bfa" fontSize={11} />
+                      <YAxis stroke="#a78bfa" fontSize={11} allowDecimals={false} />
+                      <Tooltip contentStyle={{ background: '#2a0a45', border: '1px solid #701a75', color: '#ede9fe' }} />
                       <Legend />
-                      <Bar dataKey="requests" fill="#2563eb" />
+                      <Bar dataKey="requests" fill="#d946ef" />
                       <Bar dataKey="approved" fill="#34d399" />
                     </BarChart>
                   </ResponsiveContainer>
@@ -130,7 +130,7 @@ export default function AdminPanel() {
                         <Pie data={data} dataKey="value" nameKey="name" outerRadius={90} label>
                           {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                         </Pie>
-                        <Tooltip contentStyle={{ background: '#0b1a36', border: '1px solid #155e75', color: '#e2e8f0' }} />
+                        <Tooltip contentStyle={{ background: '#2a0a45', border: '1px solid #701a75', color: '#ede9fe' }} />
                         <Legend />
                       </PieChart>
                     </ResponsiveContainer>
@@ -139,7 +139,7 @@ export default function AdminPanel() {
               ))}
               <div className="glass p-5 flex flex-col items-center justify-center">
                 <p className="text-slate-400 text-sm uppercase tracking-wide">Recorded Campus Occupancy</p>
-                <p className="text-6xl font-extrabold text-cyan-300 mt-2">{analytics.occupancy}</p>
+                <p className="text-6xl font-extrabold text-fuchsia-300 mt-2">{analytics.occupancy}</p>
                 <p className="text-slate-500 text-sm mt-2 text-center">People whose last verified gate event is an entry.</p>
               </div>
             </div>
@@ -150,7 +150,7 @@ export default function AdminPanel() {
       {tab === 'Users' && (
         <div className="space-y-6">
           <form className="glass p-5" onSubmit={(e) => { e.preventDefault(); act(() => api('/admin/users', { method: 'POST', body: newUser }), 'User created.').then(() => setNewUser({ name: '', email: '', phone: '', department: '', role: 'Student', password: '' })); }}>
-            <h3 className="font-bold text-white flex items-center gap-2 mb-3"><Plus size={18} className="text-cyan-400" /> Add User (including Security Officer / Administrator provisioning)</h3>
+            <h3 className="font-bold text-white flex items-center gap-2 mb-3"><Plus size={18} className="text-fuchsia-400" /> Add User (including Security Officer / Administrator provisioning)</h3>
             <div className="grid sm:grid-cols-3 gap-3">
               <input className="input" placeholder="Full name" required value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} />
               <input className="input" placeholder="Email" type="email" required value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} />
@@ -166,10 +166,10 @@ export default function AdminPanel() {
           <div className="glass p-5 overflow-x-auto">
             <h3 className="font-bold text-white mb-3">All Users</h3>
             <table className="w-full text-sm min-w-[720px]">
-              <thead><tr className="text-left text-slate-400 border-b border-sky-500/10"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Department</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
+              <thead><tr className="text-left text-slate-400 border-b border-fuchsia-500/10"><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Email</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Department</th><th className="py-2 pr-3">Status</th><th className="py-2">Actions</th></tr></thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-b border-sky-500/5">
+                  <tr key={u.id} className="border-b border-fuchsia-500/5">
                     <td className="py-2 pr-3 text-slate-200">{u.name}</td>
                     <td className="py-2 pr-3">{u.email}</td>
                     <td className="py-2 pr-3">
@@ -198,7 +198,7 @@ export default function AdminPanel() {
           {requests.length === 0 ? <EmptyState title="No visitor requests" /> : (
             <ul className="space-y-2.5">
               {requests.map((v) => (
-                <li key={v.id} className="bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2.5 text-sm flex flex-wrap justify-between gap-3">
+                <li key={v.id} className="bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2.5 text-sm flex flex-wrap justify-between gap-3">
                   <div>
                     <span className="font-semibold text-slate-100">{v.visitor_name}</span>
                     <span className="text-slate-400"> · {v.purpose} · Visiting: {v.host} · {v.source}</span>
@@ -223,10 +223,10 @@ export default function AdminPanel() {
           <div className="glass p-5 overflow-x-auto">
             <h3 className="font-bold text-white mb-3">QR Passes</h3>
             <table className="w-full text-sm min-w-[680px]">
-              <thead><tr className="text-left text-slate-400 border-b border-sky-500/10"><th className="py-2 pr-3">Holder</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Token</th><th className="py-2 pr-3">Expires</th><th className="py-2 pr-3">Status</th><th className="py-2">Action</th></tr></thead>
+              <thead><tr className="text-left text-slate-400 border-b border-fuchsia-500/10"><th className="py-2 pr-3">Holder</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Token</th><th className="py-2 pr-3">Expires</th><th className="py-2 pr-3">Status</th><th className="py-2">Action</th></tr></thead>
               <tbody>
                 {passes.map((p) => (
-                  <tr key={p.id} className="border-b border-sky-500/5">
+                  <tr key={p.id} className="border-b border-fuchsia-500/5">
                     <td className="py-2 pr-3 text-slate-200">{p.user_name || p.visitor_name || '—'}</td>
                     <td className="py-2 pr-3 capitalize">{p.type}</td>
                     <td className="py-2 pr-3 font-mono text-xs">{p.token.slice(0, 18)}…</td>
@@ -268,7 +268,7 @@ export default function AdminPanel() {
 
       {tab === 'Announcements' && (
         <form className="glass p-5" onSubmit={(e) => { e.preventDefault(); act(() => api('/admin/announcements', { method: 'POST', body: ann }), 'Announcement published.').then(() => setAnn({ title: '', body: '' })); }}>
-          <h3 className="font-bold text-white flex items-center gap-2 mb-3"><Megaphone size={18} className="text-cyan-400" /> Publish Campus Announcement</h3>
+          <h3 className="font-bold text-white flex items-center gap-2 mb-3"><Megaphone size={18} className="text-fuchsia-400" /> Publish Campus Announcement</h3>
           <div className="grid gap-3">
             <input className="input" placeholder="Announcement title" required value={ann.title} onChange={(e) => setAnn({ ...ann, title: e.target.value })} />
             <textarea className="input" rows={3} placeholder="Announcement details…" required value={ann.body} onChange={(e) => setAnn({ ...ann, body: e.target.value })} />
@@ -283,7 +283,7 @@ export default function AdminPanel() {
           {emergencies.length === 0 ? <EmptyState title="No emergency reports" /> : (
             <ul className="space-y-2.5">
               {emergencies.map((r) => (
-                <li key={r.id} className="bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2.5 text-sm flex flex-wrap justify-between gap-3">
+                <li key={r.id} className="bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2.5 text-sm flex flex-wrap justify-between gap-3">
                   <div><span className="font-semibold text-slate-100">{r.category}</span><span className="text-slate-400"> — {r.description}</span>
                     <span className="block text-xs text-slate-500">{r.location || 'Location not given'} · {r.reporter_name} · Priority: {r.priority} · {new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span></div>
                   <StatusPill status={r.status} />
@@ -298,7 +298,7 @@ export default function AdminPanel() {
       {tab === 'Locations' && (
         <div className="space-y-6">
           <form className="glass p-5" onSubmit={(e) => { e.preventDefault(); act(() => api('/admin/locations', { method: 'POST', body: newLoc }), 'Location added.').then(() => setNewLoc({ name: '', type: 'building', description: '' })); }}>
-            <h3 className="font-bold text-white flex items-center gap-2 mb-3"><MapPin size={18} className="text-cyan-400" /> Add Campus Location</h3>
+            <h3 className="font-bold text-white flex items-center gap-2 mb-3"><MapPin size={18} className="text-fuchsia-400" /> Add Campus Location</h3>
             <div className="grid sm:grid-cols-3 gap-3">
               <input className="input" placeholder="Name" required value={newLoc.name} onChange={(e) => setNewLoc({ ...newLoc, name: e.target.value })} />
               <select className="input" value={newLoc.type} onChange={(e) => setNewLoc({ ...newLoc, type: e.target.value })}>
@@ -311,7 +311,7 @@ export default function AdminPanel() {
           <div className="glass p-5">
             <h3 className="font-bold text-white mb-3">Configured Locations</h3>
             <ul className="space-y-2 text-sm">
-              {locations.map((l) => <li key={l.id} className="flex gap-2"><MapPin size={15} className="text-cyan-400 mt-0.5" /><span><b className="text-slate-200">{l.name}</b> <span className="text-slate-500">({l.type})</span>{l.description ? ` — ${l.description}` : ''}</span></li>)}
+              {locations.map((l) => <li key={l.id} className="flex gap-2"><MapPin size={15} className="text-fuchsia-400 mt-0.5" /><span><b className="text-slate-200">{l.name}</b> <span className="text-slate-500">({l.type})</span>{l.description ? ` — ${l.description}` : ''}</span></li>)}
             </ul>
           </div>
         </div>
@@ -319,11 +319,11 @@ export default function AdminPanel() {
 
       {tab === 'Audit Logs' && (
         <div className="glass p-5">
-          <h3 className="font-bold text-white flex items-center gap-2 mb-3"><ScrollText size={18} className="text-cyan-400" /> Audit Logs</h3>
+          <h3 className="font-bold text-white flex items-center gap-2 mb-3"><ScrollText size={18} className="text-fuchsia-400" /> Audit Logs</h3>
           {audit.length === 0 ? <EmptyState title="No audit entries yet" /> : (
             <ul className="space-y-1.5 text-sm max-h-[480px] overflow-auto pr-1">
               {audit.map((a) => (
-                <li key={a.id} className="flex flex-wrap gap-x-3 text-slate-400 border-b border-sky-500/5 pb-1.5">
+                <li key={a.id} className="flex flex-wrap gap-x-3 text-slate-400 border-b border-fuchsia-500/5 pb-1.5">
                   <span className="font-semibold text-slate-200">{a.action}</span>
                   <span>{a.details}</span>
                   <span className="text-slate-500 ml-auto">{new Date(a.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span>

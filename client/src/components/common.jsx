@@ -8,9 +8,9 @@ export function CampusMap() {
   useEffect(() => { api('/locations').then((d) => setLocations(d.locations)).catch(() => {}); }, []);
   return (
     <div className="glass p-5">
-      <h3 className="font-bold text-white flex items-center gap-2 mb-1"><MapPin className="text-cyan-400" size={19} /> SVCE Campus Map</h3>
+      <h3 className="font-bold text-white flex items-center gap-2 mb-1"><MapPin className="text-fuchsia-400" size={19} /> SVCE Campus Map</h3>
       <p className="text-sm text-slate-400 mb-4">Sri Venkateswara College of Engineering, Sriperumbudur, Tamil Nadu.</p>
-      <div className="rounded-xl overflow-hidden border border-sky-500/20">
+      <div className="rounded-xl overflow-hidden border border-fuchsia-500/20">
         <iframe title="SVCE Campus Map" src={MAP_EMBED} className="w-full h-64" style={{ border: 0 }} loading="lazy" />
       </div>
       <div className="flex flex-wrap gap-3 mt-4">
@@ -20,8 +20,8 @@ export function CampusMap() {
       {locations.length > 0 && (
         <div className="grid sm:grid-cols-2 gap-2 mt-5">
           {locations.map((l) => (
-            <div key={l.id} className="flex items-start gap-2 text-sm bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2">
-              <MapPin size={15} className="text-cyan-400 mt-0.5 shrink-0" />
+            <div key={l.id} className="flex items-start gap-2 text-sm bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2">
+              <MapPin size={15} className="text-fuchsia-400 mt-0.5 shrink-0" />
               <span><span className="text-slate-200 font-medium">{l.name}</span>
                 {l.description && <span className="block text-slate-500 text-xs">{l.description}</span>}</span>
             </div>
@@ -92,7 +92,7 @@ export function Announcements() {
       {items.length === 0
         ? <EmptyState title="No announcements yet" text="Announcements published by the administration will appear here." />
         : <ul className="space-y-3">{items.map((a) => (
-          <li key={a.id} className="border-l-2 border-cyan-400/60 pl-3">
+          <li key={a.id} className="border-l-2 border-fuchsia-400/60 pl-3">
             <p className="font-semibold text-slate-100">{a.title}</p>
             <p className="text-sm text-slate-400">{a.body}</p>
             <p className="text-xs text-slate-500 mt-0.5">{new Date(a.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</p>

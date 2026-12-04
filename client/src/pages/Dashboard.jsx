@@ -13,12 +13,12 @@ import AdminPanel from '../components/AdminPanel';
 function IdCard({ user }) {
   return (
     <div className="glass p-5 relative overflow-hidden">
-      <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-cyan-500/10" />
-      <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-cyan-300 font-bold">
+      <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-pink-500/10" />
+      <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-fuchsia-300 font-bold">
         <ShieldCheck size={15} /> Access360 Digital ID
       </div>
       <div className="flex items-center gap-4 mt-4">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-xl font-extrabold text-white shrink-0">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 to-pink-500 flex items-center justify-center text-xl font-extrabold text-white shrink-0">
           {user.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
         </div>
         <div className="min-w-0">
@@ -48,7 +48,7 @@ function QrPassCard() {
   const { pass, permission } = data;
   return (
     <div className="glass p-5 text-center">
-      <h3 className="font-bold text-white flex items-center justify-center gap-2"><QrCode className="text-cyan-400" size={19} /> My QR Access Pass</h3>
+      <h3 className="font-bold text-white flex items-center justify-center gap-2"><QrCode className="text-fuchsia-400" size={19} /> My QR Access Pass</h3>
       <img src={pass.qr} alt="Your personal QR access pass" className="mx-auto mt-4 rounded-xl bg-white p-1 w-52 h-52" />
       <p className="font-mono text-[11px] text-slate-500 mt-3 break-all px-2">{pass.token}</p>
       <div className="mt-3 flex items-center justify-center gap-2">
@@ -67,11 +67,11 @@ function HistoryList() {
   if (!rows) return <div className="glass p-5"><Spinner /></div>;
   return (
     <div className="glass p-5">
-      <h3 className="font-bold text-white flex items-center gap-2 mb-3"><History className="text-cyan-400" size={19} /> My Entry / Exit History</h3>
+      <h3 className="font-bold text-white flex items-center gap-2 mb-3"><History className="text-fuchsia-400" size={19} /> My Entry / Exit History</h3>
       {rows.length === 0 ? <EmptyState icon={History} title="No gate activity yet" text="Your verified entries and exits will appear here." /> : (
         <ul className="space-y-2 text-sm max-h-80 overflow-auto pr-1">
           {rows.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2">
+            <li key={r.id} className="flex items-center justify-between gap-3 bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2">
               <span className="capitalize font-medium text-slate-200">{r.event} <span className="text-slate-500 normal-case">· {r.gate}</span></span>
               <span className="flex items-center gap-2"><span className="text-slate-500 text-xs">{new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span><StatusPill status={r.result} /></span>
             </li>
@@ -97,7 +97,7 @@ function ProfileForm({ user, setUser }) {
   };
   return (
     <form onSubmit={submit} className="glass p-5">
-      <h3 className="font-bold text-white flex items-center gap-2 mb-4"><UserCog className="text-cyan-400" size={19} /> Profile Settings</h3>
+      <h3 className="font-bold text-white flex items-center gap-2 mb-4"><UserCog className="text-fuchsia-400" size={19} /> Profile Settings</h3>
       <div className="grid sm:grid-cols-3 gap-4">
         <div><label className="lbl" htmlFor="pf-name">Full name</label><input id="pf-name" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
         <div><label className="lbl" htmlFor="pf-phone">Phone</label><input id="pf-phone" className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
@@ -141,7 +141,7 @@ function VisitorSection({ user }) {
   return (
     <div className="space-y-6">
       <form onSubmit={submit} className="glass p-5">
-        <h3 className="font-bold text-white flex items-center gap-2 mb-1"><TicketPlus className="text-cyan-400" size={19} /> {isEmployee ? 'Invite a Visitor' : 'Apply for a Visitor Pass'}</h3>
+        <h3 className="font-bold text-white flex items-center gap-2 mb-1"><TicketPlus className="text-fuchsia-400" size={19} /> {isEmployee ? 'Invite a Visitor' : 'Apply for a Visitor Pass'}</h3>
         <p className="text-sm text-slate-400 mb-4">{isEmployee ? 'Submit an invitation request — an administrator approves it and a temporary QR pass is issued.' : 'Apply for your campus visit. After admin approval, your temporary QR pass appears here.'}</p>
         <div className="grid sm:grid-cols-2 gap-4">
           {isEmployee && <>
@@ -162,7 +162,7 @@ function VisitorSection({ user }) {
           {requests.length === 0 ? <EmptyState title="Nothing submitted yet" /> : (
             <ul className="space-y-2.5 text-sm">
               {requests.map((r) => (
-                <li key={r.id} className="bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2.5">
+                <li key={r.id} className="bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2.5">
                   <div className="flex justify-between gap-2"><span className="font-semibold text-slate-100">{r.visitor_name}</span><StatusPill status={r.status} /></div>
                   <p className="text-slate-400">{r.purpose} · Visiting: {r.host}</p>
                   <p className="text-slate-500 text-xs">Arrival: {new Date(r.arrival).toLocaleString()}{r.pass_expires_at ? ` · Pass valid until: ${new Date(r.pass_expires_at).toLocaleString()}` : ''}</p>
@@ -172,7 +172,7 @@ function VisitorSection({ user }) {
           )}
         </div>
         <div className="glass p-5 text-center">
-          <h3 className="font-bold text-white flex items-center justify-center gap-2"><QrCode className="text-cyan-400" size={19} /> Temporary Visitor Pass</h3>
+          <h3 className="font-bold text-white flex items-center justify-center gap-2"><QrCode className="text-fuchsia-400" size={19} /> Temporary Visitor Pass</h3>
           {!pass ? <EmptyState icon={QrCode} title="No pass issued yet" text="Your QR pass appears here once a request is approved. Passes expire automatically and cannot be reused after expiry or revocation." /> : (
             <>
               <img src={pass.qr} alt="Temporary visitor QR pass" className="mx-auto mt-4 rounded-xl bg-white p-1 w-52 h-52" />
@@ -195,9 +195,9 @@ function Notifications() {
   if (items.length === 0) return null;
   return (
     <div className="glass p-5">
-      <h3 className="font-bold text-white flex items-center gap-2 mb-3"><Bell className="text-cyan-400" size={19} /> Notifications</h3>
+      <h3 className="font-bold text-white flex items-center gap-2 mb-3"><Bell className="text-fuchsia-400" size={19} /> Notifications</h3>
       <ul className="space-y-2 text-sm text-slate-300">
-        {items.map((n) => <li key={n.id} className="bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2">{n.message}<span className="block text-xs text-slate-500 mt-0.5">{new Date(n.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span></li>)}
+        {items.map((n) => <li key={n.id} className="bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2">{n.message}<span className="block text-xs text-slate-500 mt-0.5">{new Date(n.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span></li>)}
       </ul>
     </div>
   );
@@ -235,13 +235,13 @@ export default function Dashboard() {
   const go = (id) => { setTab(id); setMobileOpen(false); };
 
   return (
-    <div className="min-h-screen lg:flex" style={{ background: 'radial-gradient(900px 460px at 90% -10%, rgba(37,99,235,.22), transparent 60%), #050b1a' }}>
+    <div className="min-h-screen lg:flex" style={{ background: 'radial-gradient(900px 460px at 90% -10%, rgba(217, 70, 239,.22), transparent 60%), #0d0616' }}>
       {/* Sidebar */}
-      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-64 shrink-0 bg-[#071228]/95 backdrop-blur-xl border-r border-sky-500/10 p-5 flex flex-col transition-transform ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
+      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-64 shrink-0 bg-[#071228]/95 backdrop-blur-xl border-r border-fuchsia-500/10 p-5 flex flex-col transition-transform ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}>
         <div className="flex items-center gap-2.5">
-          <span className="p-2 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><ShieldCheck size={20} /></span>
+          <span className="p-2 rounded-xl bg-gradient-to-br from-violet-600 to-pink-500 text-white"><ShieldCheck size={20} /></span>
           <span className="leading-tight">
-            <span className="block font-extrabold text-white">Access<span className="text-cyan-400">360</span></span>
+            <span className="block font-extrabold text-white">Access<span className="text-fuchsia-400">360</span></span>
             <span className="block text-[10px] uppercase tracking-[0.16em] text-slate-400">Smarter Access. Safer Campus.</span>
           </span>
         </div>
@@ -253,7 +253,7 @@ export default function Dashboard() {
         <nav className="mt-6 space-y-1.5 flex-1 overflow-auto">
           {NAV.map((n) => (
             <button key={n.id} onClick={() => go(n.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition ${tab === n.id ? 'bg-gradient-to-r from-blue-600/80 to-cyan-600/70 text-white' : 'text-slate-300 hover:bg-sky-500/10'}`}>
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition ${tab === n.id ? 'bg-gradient-to-r from-violet-600/80 to-fuchsia-600/70 text-white' : 'text-slate-300 hover:bg-fuchsia-500/10'}`}>
               <n.icon size={17} /> {n.label}
             </button>
           ))}
@@ -266,7 +266,7 @@ export default function Dashboard() {
       <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-[1200px] mx-auto w-full">
         <div className="flex items-center gap-3 lg:hidden mb-4">
           <button className="btn-ghost !p-2" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={18} /></button>
-          <span className="font-extrabold text-white">Access<span className="text-cyan-400">360</span></span>
+          <span className="font-extrabold text-white">Access<span className="text-fuchsia-400">360</span></span>
           <button className="ml-auto text-slate-300" onClick={() => setMobileOpen(false)} aria-label="Close menu">{mobileOpen ? <X /> : null}</button>
         </div>
 
@@ -313,7 +313,7 @@ export default function Dashboard() {
               {myReports.length === 0 ? <EmptyState icon={Siren} title="No reports submitted" text="Your submitted incident reports and their status will appear here." /> : (
                 <ul className="space-y-2 text-sm">
                   {myReports.map((r) => (
-                    <li key={r.id} className="flex flex-wrap justify-between gap-2 bg-sky-500/5 border border-sky-500/10 rounded-lg px-3 py-2">
+                    <li key={r.id} className="flex flex-wrap justify-between gap-2 bg-fuchsia-500/5 border border-fuchsia-500/10 rounded-lg px-3 py-2">
                       <span><b className="text-slate-200">{r.category}</b> <span className="text-slate-400">— {r.description}</span>
                         <span className="block text-xs text-slate-500">{r.location || 'Location not given'} · Priority: {r.priority} · {new Date(r.created_at.replace(' ', 'T') + 'Z').toLocaleString()}</span></span>
                       <StatusPill status={r.status} />
