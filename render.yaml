@@ -8,6 +8,7 @@ services:
   - type: web
     name: access360-server
     env: node
+    plan: free
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
