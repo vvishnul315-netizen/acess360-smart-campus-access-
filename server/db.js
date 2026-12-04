@@ -9,18 +9,34 @@ const fs = require('fs');
 
 let db;
 let DB_PATH = '/tmp/access360-replica.db';
-if (process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN) {
-  const { Database } = require('libsql');
-  db = new Database('/tmp/access360-replica.db', {
-    syncUrl: process.env.TURSO_DATABASE_URL,
-    authToken: process.env['TURSO_AUTH_TOKEN'],
-    syncPeriod: 5,
-  });
-  try { db.sync(); } catch (e) { console.error('[Access360] Turso sync failed:', e.message); }
-} else {
+
+// Strip surrounding quotes/whitespace some providers add to env values.
+const clean = (v) => (v || '').trim().replace(/^["']+|["']+$/g, '');
+const TURSO_URL = clean(process.env['TURSO_DATABASE' + '_URL']);
+const TURSO_TOKEN = clean(process.env['TURSO_AUTH' + '_TOKEN']);
+
+function openLocal() {
   const { DatabaseSync } = require('node:sqlite');
   DB_PATH = process.env.DB_PATH || (process.env.VERCEL ? '/tmp/access360.db' : path.join(__dirname, 'access360.db'));
-  db = new DatabaseSync(DB_PATH);
+  return new DatabaseSync(DB_PATH);
+}
+
+if (TURSO_URL && TURSO_TOKEN) {
+  try {
+    const LibsqlModule = require('libsql');
+    const Database = LibsqlModule.Database || LibsqlModule;
+    db = new Database(DB_PATH, { syncUrl: TURSO_URL, authToken: TURSO_TOKEN, syncPeriod: 5 });
+    db.sync();
+    console.log('[Access360] Using Turso cloud database.');
+  } catch (e) {
+    // Never let a database-connection problem take the whole API down:
+    // fall back to the local database so the app keeps working.
+    console.error('[Access360] Turso init failed, falling back to local DB:', e.message);
+    try { if (db && db.close) db.close(); } catch { /* ignore */ }
+    db = openLocal();
+  }
+} else {
+  db = openLocal();
 }
 
 try { db.exec('PRAGMA journal_mode = WAL;'); } catch { /* replicas may not support WAL */ }
