@@ -1,13 +1,29 @@
 // Access360 database layer — SQLite via built-in node:sqlite (Node 24).
 // The database file is created automatically on first start.
-const { DatabaseSync } = require('node:sqlite');
+// When TURSO_DATABASE_URL + TURSO_AUTH_TOKEN are set (e.g. on Vercel), a
+// libSQL embedded replica is used instead: the local file is a synced copy
+// of a permanent cloud database, so every serverless instance shares the
+// same data and accounts never reset.
 const path = require('path');
 const fs = require('fs');
 
-const DB_PATH = process.env.DB_PATH || (process.env.VERCEL ? '/tmp/access360.db' : path.join(__dirname, 'access360.db'));
-const db = new DatabaseSync(DB_PATH);
+let db;
+let DB_PATH = '/tmp/access360-replica.db';
+if (process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN) {
+  const { Database } = require('libsql');
+  db = new Database('/tmp/access360-replica.db', {
+    syncUrl: process.env.TURSO_DATABASE_URL,
+    authToken: process.env['TURSO_AUTH_TOKEN'],
+    syncPeriod: 5,
+  });
+  try { db.sync(); } catch (e) { console.error('[Access360] Turso sync failed:', e.message); }
+} else {
+  const { DatabaseSync } = require('node:sqlite');
+  DB_PATH = process.env.DB_PATH || (process.env.VERCEL ? '/tmp/access360.db' : path.join(__dirname, 'access360.db'));
+  db = new DatabaseSync(DB_PATH);
+}
 
-db.exec('PRAGMA journal_mode = WAL;');
+try { db.exec('PRAGMA journal_mode = WAL;'); } catch { /* replicas may not support WAL */ }
 db.exec('PRAGMA foreign_keys = ON;');
 
 db.exec(`
