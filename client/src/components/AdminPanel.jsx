@@ -3,13 +3,42 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, PieChart, Pie, Cell, LineChart, Line, Legend,
 } from 'recharts';
 import {
-  Users, GraduationCap, Briefcase, UserCheck, Clock3, Siren, Building, Download, Plus, Ban, Megaphone, ScrollText, MapPin,
+  Users, GraduationCap, Briefcase, UserCheck, Clock3, Siren, Building, Download, Plus, Ban, Megaphone, ScrollText, MapPin, Package, ClipboardList,
 } from 'lucide-react';
 import { api, downloadCsv } from '../api';
 import { useToast, StatCard, StatusPill, Spinner, EmptyState } from './ui';
 
 const COLORS = ['#e879f9', '#d946ef', '#34d399', '#fbbf24', '#f87171', '#a78bfa'];
-const TABS = ['Overview', 'Users', 'Visitor Approvals', 'Passes & Permissions', 'Announcements', 'Emergencies', 'Locations', 'Audit Logs'];
+const TABS = ['Overview', 'Users', 'Visitor Approvals', 'Passes & Permissions', 'Equipment', 'Announcements', 'Emergencies', 'Locations', 'Audit Logs'];
+
+function EquipmentRow({ item, onSave }) {
+  const [qty, setQty] = useState(item.total_qty);
+  const [location, setLocation] = useState(item.location || '');
+  useEffect(() => { setQty(item.total_qty); setLocation(item.location || ''); }, [item.total_qty, item.location]);
+  return (
+    <tr className="border-b border-fuchsia-500/5">
+      <td className="py-2 pr-3 text-slate-200">{item.name}<span className="block text-xs text-slate-500">{item.category || 'General'}</span></td>
+      <td className="py-2 pr-3">{item.available_qty} / {item.total_qty}</td>
+      <td className="py-2 pr-3"><input type="number" min={0} className="input !w-20 !py-1 text-sm" value={qty} onChange={(e) => setQty(e.target.value)} aria-label={`Total quantity for ${item.name}`} /></td>
+      <td className="py-2 pr-3"><input className="input !w-40 !py-1 text-sm" value={location} onChange={(e) => setLocation(e.target.value)} aria-label={`Location for ${item.name}`} /></td>
+      <td className="py-2 pr-3">
+        <select className="input !w-auto !py-1 text-sm" value={item.status} onChange={(e) => onSave(item.id, { status: e.target.value })} aria-label={`Status for ${item.name}`}>
+          {['available', 'maintenance', 'retired'].map((s) => <option key={s}>{s}</option>)}
+        </select>
+      </td>
+      <td className="py-2"><button className="btn-ghost !py-1 !px-3 text-xs" onClick={() => onSave(item.id, { total_qty: Number(qty), location })}>Save</button></td>
+    </tr>
+  );
+}
+
+function LoanStatusPill({ status }) {
+  const map = {
+    borrowed: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
+    overdue: 'bg-red-500/15 text-red-300 border-red-500/40',
+    returned: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
+  };
+  return <span className={`inline-block px-2.5 py-0.5 rounded-full border text-xs font-semibold capitalize ${map[status] || map.borrowed}`}>{status}</span>;
+}
 
 export default function AdminPanel() {
   const toast = useToast();
@@ -28,15 +57,20 @@ export default function AdminPanel() {
   const [ann, setAnn] = useState({ title: '', body: '' });
   const [newLoc, setNewLoc] = useState({ name: '', type: 'building', description: '' });
   const [permEdit, setPermEdit] = useState(null);
+  const [equipment, setEquipment] = useState([]);
+  const [allLoans, setAllLoans] = useState([]);
+  const [newEq, setNewEq] = useState({ name: '', category: '', total_qty: 1, location: '' });
 
   const load = async () => {
     try {
-      const [s, u, r, p, e, a, l] = await Promise.all([
+      const [s, u, r, p, e, a, l, eq, ln] = await Promise.all([
         api('/admin/stats'), api('/admin/users'), api('/admin/visitor-requests'),
         api('/admin/passes'), api('/admin/emergencies'), api('/admin/audit'), api('/admin/locations'),
+        api('/equipment'), api('/equipment/loans'),
       ]);
       setStats(s); setUsers(u.users); setRequests(r.requests); setPasses(p.passes);
       setEmergencies(e.reports); setAudit(a.logs); setLocations(l.locations);
+      setEquipment(eq.equipment); setAllLoans(ln.loans);
       loadAnalytics(from, to);
     } catch (err) { toast(err.message, 'error'); }
   };
@@ -262,6 +296,60 @@ export default function AdminPanel() {
               </form>
             )}
             <p className="text-xs text-slate-500 mt-3">New accounts start with entry and exit enabled for the main campus areas. Changes take effect on the next gate scan.</p>
+          </div>
+        </div>
+      )}
+
+      {tab === 'Equipment' && (
+        <div className="space-y-6">
+          <form className="glass p-5" onSubmit={(e) => { e.preventDefault(); act(() => api('/equipment', { method: 'POST', body: { ...newEq, total_qty: Number(newEq.total_qty) } }), 'Equipment added.').then(() => setNewEq({ name: '', category: '', total_qty: 1, location: '' })); }}>
+            <h3 className="font-bold text-white flex items-center gap-2 mb-1"><Package size={18} className="text-fuchsia-400" /> Equipment Management</h3>
+            <p className="text-sm text-slate-400 mb-3">Add items students and staff can borrow, adjust quantities, or mark items under maintenance / retired so they can't be borrowed.</p>
+            <div className="grid sm:grid-cols-4 gap-3">
+              <input className="input" placeholder="Item name (e.g. HD Projector)" required value={newEq.name} onChange={(e) => setNewEq({ ...newEq, name: e.target.value })} />
+              <input className="input" placeholder="Category (e.g. AV Equipment)" value={newEq.category} onChange={(e) => setNewEq({ ...newEq, category: e.target.value })} />
+              <input className="input" type="number" min={0} placeholder="Total quantity" required value={newEq.total_qty} onChange={(e) => setNewEq({ ...newEq, total_qty: e.target.value })} />
+              <input className="input" placeholder="Location (e.g. IT Store Room)" value={newEq.location} onChange={(e) => setNewEq({ ...newEq, location: e.target.value })} />
+            </div>
+            <button className="btn-primary mt-4"><Plus size={16} /> Add Item</button>
+          </form>
+
+          <div className="glass p-5 overflow-x-auto">
+            <h3 className="font-bold text-white mb-3">All Equipment</h3>
+            {equipment.length === 0 ? <EmptyState title="No equipment yet" text="Add the first item using the form above." /> : (
+              <table className="w-full text-sm min-w-[760px]">
+                <thead><tr className="text-left text-slate-400 border-b border-fuchsia-500/10"><th className="py-2 pr-3">Item</th><th className="py-2 pr-3">Available / Total</th><th className="py-2 pr-3">Total Qty</th><th className="py-2 pr-3">Location</th><th className="py-2 pr-3">Status</th><th className="py-2">Action</th></tr></thead>
+                <tbody>
+                  {equipment.map((item) => (
+                    <EquipmentRow key={item.id} item={item} onSave={(id, body) => act(() => api(`/equipment/${id}`, { method: 'PUT', body }), 'Equipment updated.')} />
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="glass p-5 overflow-x-auto">
+            <h3 className="font-bold text-white flex items-center gap-2 mb-1"><ClipboardList size={18} className="text-fuchsia-400" /> Checkout History</h3>
+            <p className="text-sm text-slate-400 mb-3">Every borrow and return across campus — who has what, when it's due, and what came back late.</p>
+            {allLoans.length === 0 ? <EmptyState title="No checkouts yet" text="Borrowed items will appear here as a digital checkout history." /> : (
+              <table className="w-full text-sm min-w-[820px]">
+                <thead><tr className="text-left text-slate-400 border-b border-fuchsia-500/10"><th className="py-2 pr-3">Item</th><th className="py-2 pr-3">Borrower</th><th className="py-2 pr-3">Qty</th><th className="py-2 pr-3">Purpose</th><th className="py-2 pr-3">Borrowed</th><th className="py-2 pr-3">Due</th><th className="py-2 pr-3">Returned</th><th className="py-2">Status</th></tr></thead>
+                <tbody>
+                  {allLoans.map((l) => (
+                    <tr key={l.id} className="border-b border-fuchsia-500/5">
+                      <td className="py-2 pr-3 text-slate-200">{l.equipment_name}</td>
+                      <td className="py-2 pr-3">{l.user_name}<span className="block text-xs text-slate-500">{l.user_role}</span></td>
+                      <td className="py-2 pr-3">{l.qty}</td>
+                      <td className="py-2 pr-3 text-slate-400">{l.purpose || '—'}</td>
+                      <td className="py-2 pr-3 text-slate-400">{new Date(l.borrowed_at.replace(' ', 'T') + 'Z').toLocaleString()}</td>
+                      <td className="py-2 pr-3 text-slate-400">{l.due_at ? new Date(l.due_at).toLocaleString() : '—'}</td>
+                      <td className="py-2 pr-3 text-slate-400">{l.returned_at ? new Date(l.returned_at.replace(' ', 'T') + 'Z').toLocaleString() : '—'}</td>
+                      <td className="py-2"><LoanStatusPill status={l.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       )}

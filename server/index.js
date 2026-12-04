@@ -64,6 +64,12 @@ function auth(req, res, next) {
 const requireRole = (...roles) => (req, res, next) =>
   roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'You do not have permission to perform this action.' });
 
+function createAlert(type, severity, message, userId = null) {
+  try {
+    db.prepare('INSERT INTO alerts (type, severity, message, user_id) VALUES (?,?,?,?)').run(type, severity, message, userId);
+  } catch (_) { /* alerts must never break the request */ }
+}
+
 function ensurePermission(userId) {
   db.prepare('INSERT OR IGNORE INTO access_permissions (user_id) VALUES (?)').run(userId);
   return db.prepare('SELECT * FROM access_permissions WHERE user_id = ?').get(userId);
@@ -196,6 +202,7 @@ app.post('/api/emergency', auth, (req, res) => {
   const info = db.prepare('INSERT INTO emergency_reports (user_id, reporter_name, category, description, location, priority) VALUES (?,?,?,?,?,?)')
     .run(req.user.id, req.user.name, category, description.trim(), location, priority);
   audit(req.user.id, 'EMERGENCY_REPORT', `${category} reported`);
+  createAlert('emergency', 'high', `Emergency reported: ${category} — ${description.trim()}${location ? ` at ${location}` : ''} (Priority: ${priority})`, req.user.id);
   res.status(201).json({ report: db.prepare('SELECT * FROM emergency_reports WHERE id = ?').get(info.lastInsertRowid), message: 'Emergency report submitted. For immediate danger, call campus security / emergency services directly.' });
 });
 app.get('/api/my/emergencies', auth, (req, res) => {
@@ -235,6 +242,13 @@ app.post('/api/security/verify', auth, requireRole('Security Officer', 'Administ
     db.prepare('INSERT INTO access_logs (pass_id, user_id, visitor_request_id, holder_name, event, result, reason, gate, verified_by) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(pass ? pass.id : null, pass ? pass.user_id : null, pass ? pass.visitor_request_id : null, holder, extra.event || 'entry', 'denied', reason, gate, req.user.id);
     audit(req.user.id, 'ACCESS_DENIED', `${reason} at ${gate}`);
+    const ALERT_FOR = {
+      unauthorized: ['unauthorized_attempt', 'high'],
+      expired: ['expired_pass', 'medium'],
+      duplicate: ['duplicate_scan', 'low'],
+    };
+    const a = ALERT_FOR[verdict];
+    if (a) createAlert(a[0], a[1], `${reason} Holder: ${holder || 'Unknown'} · Gate: ${gate}`, pass ? pass.user_id : null);
     return res.json({ ok: false, verdict, color, message: reason, holder, ...extra });
   };
   const pass = db.prepare('SELECT * FROM qr_passes WHERE token = ?').get(String(token).trim());
@@ -436,6 +450,103 @@ app.get('/api/admin/reports/access.csv', ...adminOnly, (req, res) => {
 });
 app.get('/api/my/notifications', auth, (req, res) => {
   res.json({ notifications: db.prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 20').all(req.user.id) });
+});
+
+// ---------- equipment tracking ----------
+const staffOnly = [auth, requireRole('Administrator', 'Security Officer')];
+
+function equipmentList() {
+  return db.prepare(`SELECT e.*, (e.total_qty - COALESCE(SUM(CASE WHEN l.id IS NOT NULL AND l.returned_at IS NULL THEN l.qty ELSE 0 END), 0)) AS available_qty
+    FROM equipment e LEFT JOIN equipment_loans l ON l.equipment_id = e.id
+    GROUP BY e.id ORDER BY e.name`).all();
+}
+function availableQty(equipmentId) {
+  const row = db.prepare(`SELECT (e.total_qty - COALESCE(SUM(l.qty), 0)) AS available
+    FROM equipment e LEFT JOIN equipment_loans l ON l.equipment_id = e.id AND l.returned_at IS NULL
+    WHERE e.id = ? GROUP BY e.id`).get(equipmentId);
+  return row ? row.available : 0;
+}
+const loanStatus = (l) => (l.returned_at ? 'returned' : (l.due_at && new Date(l.due_at) < new Date() ? 'overdue' : 'borrowed'));
+const withLoanStatus = (l) => ({ ...l, status: loanStatus(l) });
+
+app.get('/api/equipment', auth, (req, res) => {
+  res.json({ equipment: equipmentList() });
+});
+app.post('/api/equipment/:id/borrow', auth, (req, res) => {
+  const { qty = 1, purpose = '', dueHours = 24 } = req.body || {};
+  const item = db.prepare('SELECT * FROM equipment WHERE id = ?').get(req.params.id);
+  if (!item) return res.status(404).json({ error: 'Equipment not found.' });
+  if (item.status !== 'available') return res.status(400).json({ error: `This item is marked as "${item.status}" and cannot be borrowed right now.` });
+  const q = parseInt(qty, 10);
+  if (!q || q < 1) return res.status(400).json({ error: 'Quantity must be at least 1.' });
+  const available = availableQty(item.id);
+  if (q > available) return res.status(400).json({ error: `Only ${available} of "${item.name}" available right now.` });
+  const hours = Number(dueHours) > 0 ? Number(dueHours) : 24;
+  const dueAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+  const info = db.prepare('INSERT INTO equipment_loans (equipment_id, user_id, qty, purpose, due_at) VALUES (?,?,?,?,?)')
+    .run(item.id, req.user.id, q, String(purpose || ''), dueAt);
+  audit(req.user.id, 'EQUIPMENT_BORROW', `Borrowed ${q} x ${item.name} (due ${dueAt})`);
+  res.status(201).json({ loan: withLoanStatus(db.prepare('SELECT * FROM equipment_loans WHERE id = ?').get(info.lastInsertRowid)), message: `${item.name} borrowed — please return it by ${new Date(dueAt).toLocaleString()}.` });
+});
+app.get('/api/equipment/my-loans', auth, (req, res) => {
+  const rows = db.prepare(`SELECT l.*, e.name AS equipment_name, e.category AS equipment_category, e.location AS equipment_location
+    FROM equipment_loans l JOIN equipment e ON e.id = l.equipment_id
+    WHERE l.user_id = ? ORDER BY l.id DESC`).all(req.user.id);
+  res.json({ loans: rows.map(withLoanStatus) });
+});
+app.post('/api/equipment/loans/:id/return', auth, (req, res) => {
+  const loan = db.prepare('SELECT * FROM equipment_loans WHERE id = ?').get(req.params.id);
+  if (!loan) return res.status(404).json({ error: 'Loan not found.' });
+  if (loan.returned_at) return res.status(400).json({ error: 'This item has already been returned.' });
+  if (loan.user_id !== req.user.id && !['Administrator', 'Security Officer'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'You can only return equipment that you borrowed.' });
+  }
+  db.prepare("UPDATE equipment_loans SET returned_at = datetime('now') WHERE id = ?").run(loan.id);
+  const item = db.prepare('SELECT name FROM equipment WHERE id = ?').get(loan.equipment_id);
+  audit(req.user.id, 'EQUIPMENT_RETURN', `Returned loan #${loan.id} (${item ? item.name : 'equipment'})`);
+  res.json({ loan: withLoanStatus(db.prepare('SELECT * FROM equipment_loans WHERE id = ?').get(loan.id)), message: 'Item marked as returned. Thank you!' });
+});
+app.get('/api/equipment/loans', ...staffOnly, (req, res) => {
+  const rows = db.prepare(`SELECT l.*, e.name AS equipment_name, u.name AS user_name, u.email AS user_email, u.role AS user_role
+    FROM equipment_loans l JOIN equipment e ON e.id = l.equipment_id JOIN users u ON u.id = l.user_id
+    ORDER BY l.id DESC LIMIT 200`).all();
+  res.json({ loans: rows.map(withLoanStatus) });
+});
+app.post('/api/equipment', ...adminOnly, (req, res) => {
+  const { name, category = '', total_qty = 1, location = '' } = req.body || {};
+  if (!name || !String(name).trim()) return res.status(400).json({ error: 'Equipment name is required.' });
+  const q = parseInt(total_qty, 10);
+  if (isNaN(q) || q < 0) return res.status(400).json({ error: 'Total quantity must be 0 or more.' });
+  const info = db.prepare('INSERT INTO equipment (name, category, total_qty, location) VALUES (?,?,?,?)')
+    .run(String(name).trim(), String(category || ''), q, String(location || ''));
+  audit(req.user.id, 'EQUIPMENT_ADD', `Added equipment ${name} (qty ${q})`);
+  res.status(201).json({ item: db.prepare('SELECT * FROM equipment WHERE id = ?').get(info.lastInsertRowid), message: 'Equipment added.' });
+});
+app.put('/api/equipment/:id', ...adminOnly, (req, res) => {
+  const item = db.prepare('SELECT * FROM equipment WHERE id = ?').get(req.params.id);
+  if (!item) return res.status(404).json({ error: 'Equipment not found.' });
+  const { total_qty, status, location } = req.body || {};
+  if (status !== undefined && !['available', 'maintenance', 'retired'].includes(status)) return res.status(400).json({ error: 'Invalid status.' });
+  const q = total_qty === undefined ? item.total_qty : parseInt(total_qty, 10);
+  if (isNaN(q) || q < 0) return res.status(400).json({ error: 'Total quantity must be 0 or more.' });
+  db.prepare('UPDATE equipment SET total_qty = ?, status = ?, location = ? WHERE id = ?')
+    .run(q, status ?? item.status, location ?? item.location, item.id);
+  audit(req.user.id, 'EQUIPMENT_UPDATE', `Updated equipment #${item.id} (${item.name})`);
+  res.json({ item: db.prepare('SELECT * FROM equipment WHERE id = ?').get(item.id), message: 'Equipment updated.' });
+});
+
+// ---------- security alerts ----------
+app.get('/api/admin/alerts', ...staffOnly, (req, res) => {
+  const alerts = db.prepare('SELECT * FROM alerts ORDER BY id DESC LIMIT 50').all();
+  const unacknowledged = db.prepare('SELECT COUNT(*) AS c FROM alerts WHERE acknowledged = 0').get().c;
+  res.json({ alerts, unacknowledged });
+});
+app.post('/api/admin/alerts/:id/ack', ...staffOnly, (req, res) => {
+  const a = db.prepare('SELECT * FROM alerts WHERE id = ?').get(req.params.id);
+  if (!a) return res.status(404).json({ error: 'Alert not found.' });
+  db.prepare('UPDATE alerts SET acknowledged = 1 WHERE id = ?').run(a.id);
+  audit(req.user.id, 'ALERT_ACK', `Alert #${a.id} acknowledged`);
+  res.json({ message: 'Alert acknowledged.' });
 });
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'Access360', time: nowISO() }));

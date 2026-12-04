@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShieldCheck, LayoutDashboard, QrCode, History, Siren, Map as MapIcon, UserCog, LogOut,
-  TicketPlus, Bell, Menu, X, ShieldAlert, Settings2,
+  TicketPlus, Bell, Menu, X, ShieldAlert, Settings2, Package,
 } from 'lucide-react';
 import { api, getStoredUser, clearSession } from '../api';
 import { useToast, Spinner, EmptyState, StatusPill } from '../components/ui';
 import { CampusMap, EmergencyForm, Announcements } from '../components/common';
 import SecurityPanel from '../components/SecurityPanel';
 import AdminPanel from '../components/AdminPanel';
+import EquipmentPanel from '../components/EquipmentPanel';
+import AlertsPanel from '../components/AlertsPanel';
 
 function IdCard({ user }) {
   return (
@@ -210,9 +212,17 @@ export default function Dashboard() {
   const [tab, setTab] = useState('home');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [myReports, setMyReports] = useState([]);
+  const [alertCount, setAlertCount] = useState(0);
 
   const loadReports = () => api('/my/emergencies').then((d) => setMyReports(d.reports)).catch(() => {});
   useEffect(() => { loadReports(); }, []);
+
+  const storedRole = user?.role;
+  useEffect(() => {
+    if (storedRole === 'Administrator' || storedRole === 'Security Officer') {
+      api('/admin/alerts').then((d) => setAlertCount(d.unacknowledged)).catch(() => {});
+    }
+  }, [storedRole]);
 
   if (!user) return null;
   const role = user.role;
@@ -223,8 +233,9 @@ export default function Dashboard() {
     { id: 'home', label: 'Overview', icon: LayoutDashboard },
     ...(['Student', 'Employee'].includes(role) ? [{ id: 'pass', label: 'My QR Pass', icon: QrCode }] : []),
     ...(role === 'Visitor' || role === 'Employee' ? [{ id: 'visitor', label: role === 'Employee' ? 'Visitor Invitations' : 'Visitor Pass', icon: TicketPlus }] : []),
-    ...(isStaff ? [{ id: 'security', label: 'Security Console', icon: ShieldAlert }] : []),
-    ...(isAdmin ? [{ id: 'admin', label: 'Admin Console', icon: Settings2 }] : []),
+    ...(isStaff ? [{ id: 'security', label: 'Security Console', icon: ShieldAlert, badge: alertCount }] : []),
+    ...(isAdmin ? [{ id: 'admin', label: 'Admin Console', icon: Settings2, badge: alertCount }] : []),
+    { id: 'equipment', label: 'Equipment', icon: Package },
     { id: 'history', label: 'Access History', icon: History },
     { id: 'emergency', label: 'Emergency', icon: Siren },
     { id: 'map', label: 'Campus Map', icon: MapIcon },
@@ -255,6 +266,7 @@ export default function Dashboard() {
             <button key={n.id} onClick={() => go(n.id)}
               className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition ${tab === n.id ? 'bg-gradient-to-r from-violet-600/80 to-fuchsia-600/70 text-white' : 'text-slate-300 hover:bg-fuchsia-500/10'}`}>
               <n.icon size={17} /> {n.label}
+              {n.badge > 0 && <span className="ml-auto inline-block px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-bold">{n.badge}</span>}
             </button>
           ))}
         </nav>
@@ -288,7 +300,9 @@ export default function Dashboard() {
             </div>
             <Notifications />
             {['Student', 'Employee'].includes(role) && <Announcements />}
+            {isStaff && <AlertsPanel onCountChange={setAlertCount} />}
             {isStaff && <SecurityPanel />}
+            {isAdmin && <AlertsPanel onCountChange={setAlertCount} />}
             {isAdmin && <AdminPanel />}
           </div>
         )}
@@ -301,8 +315,9 @@ export default function Dashboard() {
         )}
 
         {tab === 'visitor' && (role === 'Visitor' || role === 'Employee') && <div className="anim-fade-up"><VisitorSection user={user} /></div>}
-        {tab === 'security' && isStaff && <div className="anim-fade-up"><SecurityPanel /></div>}
-        {tab === 'admin' && isAdmin && <div className="anim-fade-up"><AdminPanel /></div>}
+        {tab === 'security' && isStaff && <div className="anim-fade-up space-y-6"><AlertsPanel onCountChange={setAlertCount} /><SecurityPanel /></div>}
+        {tab === 'admin' && isAdmin && <div className="anim-fade-up space-y-6"><AlertsPanel onCountChange={setAlertCount} /><AdminPanel /></div>}
+        {tab === 'equipment' && <div className="anim-fade-up"><EquipmentPanel /></div>}
         {tab === 'history' && <div className="anim-fade-up"><HistoryList /></div>}
 
         {tab === 'emergency' && (

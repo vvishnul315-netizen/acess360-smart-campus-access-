@@ -114,6 +114,34 @@ CREATE TABLE IF NOT EXISTS notifications (
   is_read INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS equipment (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT DEFAULT '',
+  total_qty INTEGER NOT NULL DEFAULT 1,
+  location TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'available' CHECK (status IN ('available','maintenance','retired')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS equipment_loans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  equipment_id INTEGER NOT NULL REFERENCES equipment(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  qty INTEGER NOT NULL DEFAULT 1,
+  purpose TEXT DEFAULT '',
+  borrowed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  due_at TEXT,
+  returned_at TEXT
+);
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'low' CHECK (severity IN ('low','medium','high')),
+  message TEXT NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  acknowledged INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS campus_locations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -136,6 +164,9 @@ CREATE INDEX IF NOT EXISTS idx_logs_pass ON access_logs(pass_id);
 CREATE INDEX IF NOT EXISTS idx_pass_token ON qr_passes(token);
 CREATE INDEX IF NOT EXISTS idx_visitor_status ON visitor_requests(status);
 CREATE INDEX IF NOT EXISTS idx_emergency_status ON emergency_reports(status);
+CREATE INDEX IF NOT EXISTS idx_loans_equipment ON equipment_loans(equipment_id);
+CREATE INDEX IF NOT EXISTS idx_loans_user ON equipment_loans(user_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_ack ON alerts(acknowledged);
 `);
 
 const ROLES = ['Student', 'Employee', 'Visitor', 'Security Officer', 'Administrator'];
@@ -156,6 +187,23 @@ const locCount = db.prepare('SELECT COUNT(*) AS c FROM campus_locations').get().
 if (locCount === 0) {
   const ins = db.prepare('INSERT INTO campus_locations (name, type, description, lat, lng) VALUES (?,?,?,?,?)');
   for (const l of LOCATIONS) ins.run(...l);
+}
+
+// Default campus equipment available for borrowing (seeded once).
+const EQUIPMENT = [
+  ['HD Projector', 'AV Equipment', 4, 'Main Auditorium Store'],
+  ['DSLR Camera', 'Media', 2, 'Media Lab'],
+  ['Tripod', 'Media', 3, 'Media Lab'],
+  ['Wireless Microphone Kit', 'AV Equipment', 3, 'Main Auditorium Store'],
+  ['HDMI Cable', 'Accessories', 10, 'IT Store Room'],
+  ['Laptop (Lab)', 'Computing', 6, 'Computer Lab 1'],
+  ['Extension Board', 'Accessories', 8, 'IT Store Room'],
+  ['Whiteboard Kit', 'Classroom Supplies', 5, 'Academic Block Store'],
+];
+const eqCount = db.prepare('SELECT COUNT(*) AS c FROM equipment').get().c;
+if (eqCount === 0) {
+  const insEq = db.prepare('INSERT INTO equipment (name, category, total_qty, location) VALUES (?,?,?,?)');
+  for (const e of EQUIPMENT) insEq.run(...e);
 }
 
 function audit(userId, action, details = '') {
