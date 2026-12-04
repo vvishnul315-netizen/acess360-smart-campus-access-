@@ -2,6 +2,7 @@
   "name": "access360",
   "version": "1.0.0",
   "private": true,
+  "engines": { "node": "24.x" },
   "description": "Access360 – Smart Campus Access and Security Management System for SVCE campus",
   "scripts": {
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",

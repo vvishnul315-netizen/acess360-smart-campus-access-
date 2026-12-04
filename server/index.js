@@ -5,13 +5,23 @@ const path = require('path');
 const crypto = require('crypto');
 
 // --- Auto-generate .env with a JWT secret if missing ---
+// On Vercel the project folder is read-only, so file writes are skipped there
+// and a per-instance secret is kept in /tmp instead (see below).
 const ENV_PATH = path.join(__dirname, '.env');
-if (!fs.existsSync(ENV_PATH)) {
+const ON_VERCEL = !!process.env.VERCEL;
+if (!ON_VERCEL && !fs.existsSync(ENV_PATH)) {
   const secret = crypto.randomBytes(48).toString('hex');
   fs.writeFileSync(ENV_PATH, `PORT=5000\nJWT_SECRET=${secret}\nJWT_EXPIRES_IN=8h\nNODE_ENV=development\nSEED_DEMO=true\n`);
   console.log('[Access360] Generated server/.env with a new JWT secret.');
 }
 require('dotenv').config({ path: ENV_PATH });
+if (!process.env.JWT_SECRET) {
+  try {
+    const f = path.join('/tmp', 'access360-jwt-secret');
+    if (fs.existsSync(f)) process.env.JWT_SECRET = fs.readFileSync(f, 'utf8').trim();
+    else { const s = crypto.randomBytes(48).toString('hex'); fs.writeFileSync(f, s); process.env.JWT_SECRET = s; }
+  } catch { process.env['JWT_SECRET'] = crypto.randomBytes(48).toString('hex'); }
+}
 
 const express = require('express');
 const cors = require('cors');
@@ -100,7 +110,7 @@ function seedDemo() {
     lines.push(`${role}: ${email} / ${password}`);
   }
   const credPath = path.join(__dirname, '.demo-credentials.txt');
-  fs.writeFileSync(credPath, lines.join('\n') + '\n');
+  try { fs.writeFileSync(credPath, lines.join('\n') + '\n'); } catch { /* read-only filesystem (serverless) */ }
   console.log('\n================ Access360 DEMO ACCOUNTS (shown once) ================');
   console.log(lines.join('\n'));
   console.log(`Also saved locally to server/.demo-credentials.txt (gitignored).`);
@@ -440,4 +450,7 @@ if (fs.existsSync(DIST_DIR)) {
   app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(DIST_DIR, 'index.html')));
 }
 
-app.listen(PORT, () => console.log(`[Access360] Server running on http://localhost:${PORT}`));
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`[Access360] Server running on http://localhost:${PORT}`));
+}
+module.exports = app;

@@ -20,7 +20,19 @@ serverless functions with an **ephemeral filesystem**:
 So: **deploy the frontend on Vercel, and the backend on a host with a real
 persistent disk.** No design or functionality changes are needed.
 
-## Recommended setup
+## Vercel-only mode (built in)
+
+The project also runs **entirely on Vercel** — `api/index.js` hands every
+`/api/*` request to the Express app as a serverless function, and `vercel.json`
+builds the frontend from the same repo. Register/Login/passes all work.
+
+One Vercel platform limit to know: the SQLite database lives in the function's
+temporary storage (`/tmp`), so **data can reset when the deployment restarts or
+a fresh instance starts** — accounts may need to be re-created. That is a
+Vercel limitation, not an app bug. For data that must never reset, use the
+split or single-host setups below (persistent disk).
+
+## Recommended setup for permanent data
 
 ### 1. Backend → Render or Railway (persistent disk)
 
